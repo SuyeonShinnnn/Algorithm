@@ -3,38 +3,43 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class Main {
     static int n;
     static int m;
     static int[][] map;
-    static int result;
+    static List<int[]> chicken;
+    static List<int[]> house;
+    static int min;
 
-    public static void dfs(List<int[]> store, List<int[]> house, boolean[][] visited, int storeCount, int start) {
-        if (storeCount == m) {
-            int dist = 0;
-            for(int i = 0; i < house.size(); i++) {
+    public static void dfs(int depth, int idx, boolean[] selected) {
+        if (depth == m) {
+            int total = 0;
+            for (int i = 0; i < house.size(); i++) {
                 int minDist = Integer.MAX_VALUE;
-                int[] h = house.get(i);
-                for (int j = 0; j < store.size(); j++) {
-                    int[] s = store.get(j);
-                    if (visited[s[0]][s[1]]) {
-                        minDist = Math.min(minDist, Math.abs(h[0] - s[0]) + Math.abs(h[1] - s[1]));
+
+                for (int j = 0; j < chicken.size(); j++) {
+                    if (selected[j]) {
+                        int[] c = chicken.get(j);
+                        int[] h = house.get(i);
+                        int d = Math.abs(c[0] - h[0]) + Math.abs(c[1] - h[1]);
+                        minDist = Math.min(minDist, d);
                     }
                 }
-                dist += minDist;
+                total += minDist;
+                if (total > min) return;
             }
-            result = Math.min(result, dist);
+            min = Math.min(min, total);
             return;
         }
 
-        for(int i = start; i < store.size(); i++) {
-            int[] s = store.get(i);
-            if(!visited[s[0]][s[1]]) {
-                visited[s[0]][s[1]] = true;
-                dfs(store, house, visited, storeCount + 1, i + 1);
-                visited[s[0]][s[1]] = false;
-            }
+        for (int i = idx; i < chicken.size(); i++) {
+            selected[i] = true;
+
+            dfs(depth + 1, i + 1, selected);
+
+            selected[i] = false;
         }
     }
 
@@ -44,26 +49,28 @@ public class Main {
 
         n = Integer.parseInt(input[0]);
         m = Integer.parseInt(input[1]);
-
         map = new int[n][n];
-        boolean[][] visited = new boolean[n][n];
-        List<int[]> store = new ArrayList<>();
-        List<int[]> house = new ArrayList<>();
+
+        chicken = new ArrayList<>();
+        house = new ArrayList<>();
 
         for (int i = 0; i < n; i++) {
             input = br.readLine().split(" ");
+
             for (int j = 0; j < n; j++) {
                 map[i][j] = Integer.parseInt(input[j]);
-                if (map[i][j] == 2) {
-                    store.add(new int[]{i, j});
-                } else if (map[i][j] == 1) {
-                    house.add(new int[]{i, j, Integer.MAX_VALUE});
+
+                if (map[i][j] == 1) {
+                    house.add(new int[]{i, j});
+                } else if (map[i][j] == 2) {
+                    chicken.add(new int[]{i, j});
                 }
             }
         }
 
-        result = Integer.MAX_VALUE;
-        dfs(store, house, visited, 0, 0);
-        System.out.println(result);
+        min = Integer.MAX_VALUE;
+
+        dfs(0, 0, new boolean[chicken.size()]);
+        System.out.println(min);
     }
 }
